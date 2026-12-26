@@ -1,0 +1,343 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>BEAST WhatsApp Manager</title>
+<style>
+  * { margin:0; padding:0; box-sizing:border-box; font-family:'Segoe UI',sans-serif; }
+  body {
+    min-height:100vh;
+    background:radial-gradient(circle at top,#1a0000,#000 70%);
+    color:#fff; padding:30px 15px;
+  }
+  .container { max-width:1100px; margin:0 auto; }
+  h1 {
+    text-align:center; font-size:2.8rem; font-weight:900;
+    background:linear-gradient(90deg,#ff0000,#ff6600,#ff0000);
+    -webkit-background-clip:text; -webkit-text-fill-color:transparent;
+    letter-spacing:2px;
+  }
+  .sub { text-align:center; color:#ff6666; margin-bottom:30px; font-size:.95rem; letter-spacing:1px; }
+
+  /* Gate screen */
+  #gate { max-width:500px; margin:0 auto; }
+  .gate-box {
+    background:rgba(255,0,0,0.06); border:1px solid rgba(255,0,0,0.35);
+    border-radius:14px; padding:22px; margin-bottom:18px;
+    box-shadow:0 0 30px rgba(255,0,0,0.2);
+  }
+  .gate-box h2 { color:#ff3333; font-size:1.1rem; margin-bottom:14px; letter-spacing:1px; }
+
+  .card {
+    background:rgba(255,0,0,0.05); border:1px solid rgba(255,0,0,0.3);
+    border-radius:14px; padding:22px; margin-bottom:18px;
+    box-shadow:0 0 30px rgba(255,0,0,0.15);
+  }
+  .card h2 { color:#ff3333; font-size:1.1rem; margin-bottom:14px; letter-spacing:1px; }
+  input, button {
+    width:100%; padding:12px; border-radius:8px; border:none;
+    font-size:.95rem; margin-top:8px; outline:none;
+  }
+  input {
+    background:rgba(0,0,0,0.6); color:#fff; border:1px solid rgba(255,0,0,0.4);
+  }
+  input:focus { border-color:#ff0000; box-shadow:0 0 10px rgba(255,0,0,0.4); }
+  button {
+    background:linear-gradient(90deg,#ff0000,#ff6600); color:#fff;
+    font-weight:700; cursor:pointer; transition:.2s;
+  }
+  button:hover:not(:disabled) { transform:translateY(-2px); box-shadow:0 6px 20px rgba(255,0,0,0.5); }
+  button:disabled { opacity:.4; cursor:not-allowed; }
+  .grid { display:grid; grid-template-columns:repeat(auto-fit,minmax(280px,1fr)); gap:16px; }
+  .box {
+    background:rgba(255,0,0,0.04); border:1px solid rgba(255,0,0,0.25);
+    border-radius:12px; padding:18px;
+  }
+  .box h3 { color:#ff4444; font-size:.95rem; margin-bottom:10px; letter-spacing:1px; }
+  .status { color:#ffaa00; font-size:.85rem; margin-top:8px; word-break:break-all; }
+  .ok { color:#00ff88; } .err { color:#ff3333; }
+  #log {
+    background:rgba(0,0,0,0.7); border:1px solid rgba(255,0,0,0.3);
+    border-radius:10px; padding:14px; font-family:'Courier New',monospace;
+    font-size:.85rem; color:#ff8888; max-height:220px; overflow-y:auto;
+    white-space:pre-wrap; margin-top:14px;
+  }
+  .footer { text-align:center; color:#662222; font-size:.8rem; margin-top:30px; }
+  .key-display {
+    background:rgba(0,255,136,0.1); border:1px solid #00ff88;
+    color:#00ff88; padding:12px; border-radius:8px; margin-top:10px;
+    font-family:'Courier New',monospace; font-weight:700;
+    text-align:center; letter-spacing:1px;
+  }
+</style>
+</head>
+<body>
+<div class="container">
+  <h1>BEAST</h1>
+  <p class="sub">WHATSAPP MULTI-ACCOUNT MANAGER</p>
+
+  <!-- ============ GATE SCREEN ============ -->
+  <div id="gate">
+    <div class="gate-box">
+      <h2>🔑 ACTIVATE KEY</h2>
+      <input id="keyInput" placeholder="BEAST-XXXXXXXX">
+      <button id="activateBtn">ACTIVATE</button>
+      <div id="keyStatus" class="status"></div>
+    </div>
+
+    <div class="gate-box">
+      <h2>👑 OWNER PANEL</h2>
+      <input id="ownerPass" type="password" placeholder="Owner Password">
+      <button id="ownerBtn">UNLOCK OWNER PANEL</button>
+      <div id="ownerStatus" class="status"></div>
+
+      <div id="ownerPanel" style="display:none; margin-top:16px;">
+        <input id="daysInput" type="number" placeholder="Days (1-365)" min="1" max="365">
+        <button id="genBtn">GENERATE KEY</button>
+        <div id="genOut"></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ============ MAIN WEBSITE (hidden until activated) ============ -->
+  <div id="mainSite" style="display:none;">
+    <div class="card">
+      <h2>📱 LINK WHATSAPP NUMBER</h2>
+      <input id="phoneInput" placeholder="919876543210 (country code + number)">
+      <button id="linkBtn">LINK NUMBER</button>
+      <div id="linkStatus" class="status"></div>
+    </div>
+
+    <div class="grid">
+      <div class="box">
+        <h3>📤 SEND MESSAGE</h3>
+        <input id="msgTo" placeholder="Number or group JID">
+        <input id="msgText" placeholder="Message text">
+        <button id="sendBtn">SEND</button>
+      </div>
+      <div class="box">
+        <h3>📋 CONTACTS</h3>
+        <button id="contactsBtn">LOAD CONTACTS</button>
+        <div id="contactsOut" class="status"></div>
+      </div>
+      <div class="box">
+        <h3>🏘️ GROUP INFO</h3>
+        <input id="groupJid" placeholder="Group JID (ends @g.us)">
+        <button id="groupBtn">GET INFO</button>
+        <div id="groupOut" class="status"></div>
+      </div>
+      <div class="box">
+        <h3>📊 SESSION STATUS</h3>
+        <button id="statusBtn">CHECK STATUS</button>
+        <div id="statusOut" class="status"></div>
+      </div>
+      <div class="box">
+        <h3>🚪 LOGOUT</h3>
+        <button id="logoutBtn">UNLINK NUMBER</button>
+        <div id="logoutOut" class="status"></div>
+      </div>
+    </div>
+
+    <div class="card">
+      <h2>📜 LOG</h2>
+      <div id="log"></div>
+    </div>
+  </div>
+
+  <div class="footer">BEAST © 2025 — Legitimate WhatsApp Manager</div>
+</div>
+
+<script>
+// ============================================================
+//  CONFIG
+// ============================================================
+const OWNER_PASSWORD = 'BEASTXASHU';
+const API = 'http://localhost:3000';
+
+// ============================================================
+//  STORAGE (keys locally in browser for this demo)
+// ============================================================
+const KEYS_STORE = 'beast_keys_v1';
+const ACTIVE_KEY_STORE = 'beast_active_key_v1';
+const USER_STORE = 'beast_uid_v1';
+
+function getKeys() {
+  try { return JSON.parse(localStorage.getItem(KEYS_STORE) || '{}'); } catch { return {}; }
+}
+function saveKeys(k) { localStorage.setItem(KEYS_STORE, JSON.stringify(k)); }
+function getActiveKey() { return localStorage.getItem(ACTIVE_KEY_STORE); }
+function setActiveKey(k) { localStorage.setItem(ACTIVE_KEY_STORE, k); }
+function clearActiveKey() { localStorage.removeItem(ACTIVE_KEY_STORE); }
+
+function getUserId() {
+  let id = localStorage.getItem(USER_STORE);
+  if (!id) {
+    id = 'web_' + Math.random().toString(36).slice(2, 10);
+    localStorage.setItem(USER_STORE, id);
+  }
+  return id;
+}
+const userId = getUserId();
+
+// ============================================================
+//  KEY GENERATION (owner)
+// ============================================================
+function generateKey(days) {
+  const k = 'BEAST-' + Math.random().toString(36).slice(2, 8).toUpperCase()
+            + Math.random().toString(36).slice(2, 5).toUpperCase();
+  const keys = getKeys();
+  keys[k] = { days, expiry: Date.now() + days * 86400000, createdAt: Date.now() };
+  saveKeys(keys);
+  return k;
+}
+
+function validateKey(k) {
+  const keys = getKeys();
+  if (!keys[k]) return { valid: false, msg: 'Invalid key' };
+  if (Date.now() > keys[k].expiry) return { valid: false, msg: 'Key expired' };
+  return { valid: true, days: keys[k].days, expiry: keys[k].expiry };
+}
+
+// ============================================================
+//  UI HELPERS
+// ============================================================
+const $ = id => document.getElementById(id);
+
+function log(msg) {
+  $('log').textContent += msg + '\n';
+  $('log').scrollTop = $('log').scrollHeight;
+}
+
+async function api(path, body) {
+  try {
+    const r = await fetch(API + path, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ userId, ...body })
+    });
+    return await r.json();
+  } catch (e) {
+    return { success: false, error: 'Backend not reachable: ' + e.message };
+  }
+}
+
+// ============================================================
+//  OWNER PANEL
+// ============================================================
+$('ownerBtn').onclick = () => {
+  const pass = $('ownerPass').value;
+  if (pass === OWNER_PASSWORD) {
+    $('ownerStatus').innerHTML = '<span class="ok">✅ Owner panel unlocked</span>';
+    $('ownerPanel').style.display = 'block';
+    $('ownerPass').disabled = true;
+    $('ownerBtn').disabled = true;
+  } else {
+    $('ownerStatus').innerHTML = '<span class="err">❌ Wrong owner password</span>';
+  }
+};
+
+$('genBtn').onclick = () => {
+  const days = parseInt($('daysInput').value);
+  if (isNaN(days) || days < 1 || days > 365) {
+    $('genOut').innerHTML = '<div class="status err">❌ Days 1-365 ke beech hone chahiye</div>';
+    return;
+  }
+  const key = generateKey(days);
+  $('genOut').innerHTML =
+    '<div class="key-display">' + key + '</div>' +
+    '<div class="status ok">✅ Key generated — ' + days + ' days valid</div>' +
+    '<div class="status">Copy karo aur user ko do. User isse "Activate Key" box me daalega.</div>';
+  log('Key generated: ' + key + ' (' + days + ' days)');
+};
+
+// ============================================================
+//  ACTIVATE KEY
+// ============================================================
+$('activateBtn').onclick = async () => {
+  const key = $('keyInput').value.trim().toUpperCase();
+  if (!key) return;
+
+  const v = validateKey(key);
+  if (!v.valid) {
+    $('keyStatus').innerHTML = '<span class="err">❌ ' + v.msg + '</span>';
+    return;
+  }
+
+  // Try backend activation (optional, agar backend chal raha hai)
+  await api('/api/activate', { key });
+
+  setActiveKey(key);
+  $('keyStatus').innerHTML = '<span class="ok">✅ Activated! ' + v.days + ' days</span>';
+  openMainSite();
+};
+
+// ============================================================
+//  OPEN MAIN SITE
+// ============================================================
+function openMainSite() {
+  $('gate').style.display = 'none';
+  $('mainSite').style.display = 'block';
+  log('Main site opened with key: ' + getActiveKey());
+}
+
+// ============================================================
+//  AUTO-CHECK ON LOAD
+// ============================================================
+(function autoCheck() {
+  const active = getActiveKey();
+  if (active) {
+    const v = validateKey(active);
+    if (v.valid) {
+      openMainSite();
+    } else {
+      clearActiveKey();
+    }
+  }
+})();
+
+// ============================================================
+//  FEATURE BUTTONS (backend se connect hote hain)
+// ============================================================
+$('linkBtn').onclick = async () => {
+  const phone = $('phoneInput').value.trim();
+  if (!phone) return;
+  $('linkStatus').textContent = 'Requesting pairing code...';
+  const r = await api('/api/link', { phone });
+  if (r.success) {
+    $('linkStatus').innerHTML = '🔐 Pairing code: <b style="color:#00ff88">' + r.code + '</b><br>Open WhatsApp → Linked Devices → Link a Device → enter code';
+    log('Pairing code: ' + r.code);
+  } else {
+    $('linkStatus').innerHTML = '<span class="err">❌ ' + r.error + '</span>';
+  }
+};
+
+$('sendBtn').onclick = async () => {
+  const r = await api('/api/send', { to: $('msgTo').value, text: $('msgText').value });
+  log(r.success ? '✅ Sent' : '❌ ' + r.error);
+};
+
+$('contactsBtn').onclick = async () => {
+  const r = await api('/api/contacts', {});
+  $('contactsOut').textContent = r.success ? 'Total: ' + r.count : '❌ ' + r.error;
+};
+
+$('groupBtn').onclick = async () => {
+  const r = await api('/api/group', { jid: $('groupJid').value });
+  $('groupOut').textContent = r.success ? 'Group: ' + r.subject + ' | Members: ' + r.count : '❌ ' + r.error;
+};
+
+$('statusBtn').onclick = async () => {
+  const r = await api('/api/status', {});
+  $('statusOut').innerHTML = r.success
+    ? 'Connected: ' + (r.connected ? '<span class="ok">YES</span>' : '<span class="err">NO</span>') + '<br>Phone: ' + (r.phone || 'N/A')
+    : '❌ ' + r.error;
+};
+
+$('logoutBtn').onclick = async () => {
+  const r = await api('/api/logout', {});
+  $('logoutOut').innerHTML = r.success ? '<span class="ok">✅ Unlinked</span>' : '❌ ' + r.error;
+};
+</script>
+</body>
+</html>
